@@ -37,9 +37,9 @@ jobs:
       pages: ${{ steps.pages.outputs.enabled }}
       sports: ${{ steps.sports.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
           cache: npm
@@ -55,7 +55,7 @@ jobs:
       # 받다가 실패하면 가장 최근에 받아 둔 원자료를 쓰고, 그것도 없으면 체육 자료 없이 배포한다.
       - name: 체육 원자료 불러오기
         id: sports-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .sports-raw
           key: sports-raw-${{ steps.week.outputs.week }}-${{ github.run_id }}
@@ -74,7 +74,7 @@ jobs:
 
       - name: 받은 체육 원자료 보관
         if: steps.sports.outputs.fetched == 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .sports-raw
           key: sports-raw-${{ steps.week.outputs.week }}-${{ github.run_id }}
@@ -82,7 +82,7 @@ jobs:
       # 새로 받지 못한 실행에서도 지난 원자료를 다시 보관한다 (Actions 캐시는 7일 동안 안 쓰면 지워진다)
       - name: 지난 체육 원자료 다시 보관
         if: steps.sports.outputs.fetched != 'true' && steps.sports-cache.outputs.cache-matched-key != '' && hashFiles('.sports-raw/meta.json') != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .sports-raw
           key: sports-raw-${{ steps.week.outputs.week }}-${{ github.run_id }}
@@ -90,7 +90,7 @@ jobs:
       # 교육청 원자료(.neis-raw)를 보관해 두고, 코드만 바뀐 push 는 이번 주(한국 시간)에 받은 원자료를 새 코드로 다시 가공한다
       - name: 이번 주 원자료 불러오기
         if: github.event_name == 'push'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .neis-raw
           key: neis-raw-${{ steps.week.outputs.week }}-${{ github.run_id }}
@@ -109,7 +109,7 @@ jobs:
 
       - name: 받은 원자료 보관
         if: steps.fetch.outcome == 'success'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .neis-raw
           key: neis-raw-${{ steps.week.outputs.week }}-${{ github.run_id }}
@@ -139,10 +139,10 @@ jobs:
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update-data.yml/enable"
 
       - if: steps.pages.outputs.enabled == 'true'
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - if: steps.pages.outputs.enabled == 'true'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
@@ -155,7 +155,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # 체육 자료를 새로 받지 못했으면 (배포는 그대로 하고) 실행을 실패로 표시해 알림이 가게 한다
   sports-alert:

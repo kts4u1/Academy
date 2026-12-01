@@ -302,6 +302,14 @@ export function resolveNeisDistrict(sido: string, row: NeisLocated): NeisResolut
       return gu ? { sigungu: `${parts.sgg} ${gu}` } : { bucket: parts.sgg };
     }
   }
+  // 행정구역명이 잘못 적힌 곳('광신구 신가동'): 주소의 동 이름이 이 시·도에서 한 시·군·구에만 있으면 그곳
+  const dongs = new Set(
+    [...addressDongs(row.address), ...(`${row.roadAddress} ${row.address}`.match(/[가-힣]+\d*(?:동|읍|면)(?=[\s,)]|$)/g) ?? [])].map((d) =>
+      d.replace(/\d+(?=동$)/, ''),
+    ),
+  );
+  const byDong = DISTRICTS.filter((d) => d.sido === sido && d.dongs.some((x) => dongs.has(x)));
+  if (byDong.length === 1) return { sigungu: byDong[0].sigungu };
   return { bucket: zone || '지역 미상' };
 }
 

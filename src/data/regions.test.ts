@@ -94,6 +94,12 @@ describe('교육청 자료 → 앱 시·군·구 배정', () => {
     expect(districtFromAddress('세종특별자치시 한누리대로 1')?.sigungu).toBe('세종시');
   });
 
+  it('행정구역명이 잘못 적혔으면 이 시·도에서 하나뿐인 동 이름으로 찾는다', () => {
+    expect(resolveNeisDistrict('광주', row('광신구', '광주 광신구 신가동 1306'))).toEqual({ sigungu: '광산구' });
+    // 여러 시·군·구에 있는 동 이름이면 정하지 않는다
+    expect(resolveNeisDistrict('서울', row('강냠구', '서울 강냠구 신사동 1'))).toEqual({ bucket: '강냠구' });
+  });
+
   it('다른 시·도로 옮겨 간 군위군은 대구로', () => {
     expect(resolveNeisDistrict('경북', row('군위군', '경상북도 군위군 군위읍 중앙길 1'))).toEqual({ sigungu: '군위군', sido: '대구' });
   });

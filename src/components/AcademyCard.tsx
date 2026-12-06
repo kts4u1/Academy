@@ -8,7 +8,7 @@ import type { DataMode } from '../data/source';
 import { useApp } from '../store/AppContext';
 import type { AcademyRef } from '../types';
 import { KindBadge, PriceLevelBadge, SubjectChips, SubjectTile } from './ui';
-import { noPriceText, priceUnit, VOUCHER_CAP_NOTE } from '../lib/sourceText';
+import { isPublicSports, noPriceText, PUBLIC_REDUCED_SHORT, priceUnit, VOUCHER_CAP_NOTE } from '../lib/sourceText';
 
 export function academyPath(ref: Pick<AcademyRef, 'id' | 'sido' | 'sigungu'>, course?: string | null): string {
   const base = `/academy/${encodeURIComponent(ref.sido)}/${encodeURIComponent(ref.sigungu)}/${encodeURIComponent(ref.id)}`;
@@ -97,6 +97,7 @@ export function AcademyCard({ hit, region, mode }: { hit: SearchHit; region: { s
               <span className="ml-1 text-[12px] font-medium text-ink-3">{priceUnit(academy.source)}</span>
             </p>
             {rep.voucherCap && <p className="text-[11px] text-ink-3">{VOUCHER_CAP_NOTE}</p>}
+            {!rep.voucherCap && isPublicSports(academy) && <p className="text-[11px] text-ink-3">{PUBLIC_REDUCED_SHORT}</p>}
             {courses.length > 1 && (
               <p className="num text-[12px] text-ink-3">
                 맞는 과정 {courses.length}개 · {manwon(courses[0].price)} ~ {manwon(courses[courses.length - 1].price)}

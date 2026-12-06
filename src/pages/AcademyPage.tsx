@@ -12,7 +12,7 @@ import { useDistrictData, useMarket } from '../hooks';
 import { dotDate, manwon, shortMan, signedPercent, unitPrice } from '../lib/format';
 import { academyPrices, courseKey, findCourse, isComparableCourse, positionOf, pricePerSession, shownAges, type Course, type MarketRow, type RealAcademy } from '../lib/realData';
 import { cheaperAlternatives, marketForCourse, marketScopeName } from '../lib/realSearch';
-import { isSports, loadedOf, priceName, sourceShort, VOUCHER_CAP_NOTE } from '../lib/sourceText';
+import { isPublicSports, isSports, loadedOf, priceName, PUBLIC_REDUCED_NOTE, sourceShort, VOUCHER_CAP_NOTE } from '../lib/sourceText';
 import { useApp } from '../store/AppContext';
 
 /** 익명 처리된 번호(02-0000-0000 등)는 전화 걸기를 숨긴다 */
@@ -182,6 +182,8 @@ function AcademyView({ data, academy, courseParam }: { data: DistrictData; acade
   const capped = Boolean(comparable?.voucherCap);
   const pos = comparable && match && !capped ? positionOf(comparable.price, match.row) : null;
   const sports = isSports(academy);
+  // 공공체육시설의 바우처 금액은 감면 요금일 수 있다
+  const reduced = Boolean(comparable && !capped && isPublicSports(academy));
   const rawAge = match?.row.age ?? null;
   const localPrices = comparable && match && !match.widened ? academyPrices(data.academies, comparable.subjectId!, rawAge) : [];
   const alternatives = comparable ? cheaperAlternatives(data, academy, comparable) : [];
@@ -242,6 +244,7 @@ function AcademyView({ data, academy, courseParam }: { data: DistrictData; acade
           <span className="min-w-0">
             <span className="block truncate text-[12px] text-ink-3">{comparable.name}</span>
             <span className="num text-[20px] font-bold">{manwon(comparable.price)}</span>
+            {reduced && <span className="block text-[11px] text-ink-3">감면 요금일 수 있어요</span>}
           </span>
           {market.loading ? (
             <span className="text-[12px] text-ink-3">시세 확인 중…</span>
@@ -359,6 +362,7 @@ function AcademyView({ data, academy, courseParam }: { data: DistrictData; acade
                 </b>
                 <span className="block text-[13px] text-ink-3">저렴한 쪽부터 {Math.round(pos.percentile)}% 위치</span>
               </p>
+              {reduced && <p className="rounded-xl bg-surface-2 px-3 py-2 text-[13px] text-ink-2">{PUBLIC_REDUCED_NOTE}</p>}
               <RangeStrip stats={{ n: match.row.n, min: match.row.min, max: match.row.max, mean: match.row.median, median: match.row.median, p25: match.row.p25, p75: match.row.p75 }} value={comparable.price} format={manwon} />
               {match.widened && (
                 <p className="text-[12px] text-ink-3">
@@ -377,7 +381,10 @@ function AcademyView({ data, academy, courseParam }: { data: DistrictData; acade
               {match ? ` ${marketLabel(match.row, mode)} 중앙값은 ${manwon(match.row.median)}이에요 (보통 ${manwon(match.row.p25)} ~ ${manwon(match.row.p75)}).` : ''}
             </p>
           ) : (
-            <p className="card p-4 text-sm text-ink-2">같은 과목·대상으로 금액을 공개한 곳이 3곳 미만이라 아직 시세를 낼 수 없어요.</p>
+            <p className="card p-4 text-sm text-ink-2">
+              같은 과목·대상으로 금액을 공개한 곳이 3곳 미만이라 아직 시세를 낼 수 없어요.
+              {reduced && <span className="mt-2 block text-[13px] text-ink-3">{PUBLIC_REDUCED_NOTE}</span>}
+            </p>
           )}
         </Section>
       )}

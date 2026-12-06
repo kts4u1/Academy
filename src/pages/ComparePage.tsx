@@ -12,7 +12,7 @@ import { dotDate, manwon, unitPrice } from '../lib/format';
 import { courseKey, findCourse, isComparableCourse, positionOf, pricePerSession, shownAges, type Course, type RealAcademy } from '../lib/realData';
 import { marketForCourse, marketScopeName, type MarketMatch } from '../lib/realSearch';
 import { MAX_COMPARE, useApp, type CompareItem } from '../store/AppContext';
-import { loadedOf, noPriceText, priceName, sourceShort } from '../lib/sourceText';
+import { isPublicSports, loadedOf, noPriceText, priceName, PUBLIC_REDUCED_SHORT, sourceShort } from '../lib/sourceText';
 
 interface Column {
   /** 자료 갱신일 (바우처 시설은 받은 날짜) */
@@ -76,6 +76,7 @@ function MobileCard({ c, mode, minPrice, onRemove, onCourse }: { c: Column; mode
       ) : (
         <p className="mt-3 text-[13px] text-ink-3">{c.academy ? noPriceText(c.academy) : '이번 자료에서 찾지 못했어요'}</p>
       )}
+      {c.academy && c.course && !c.course.voucherCap && isPublicSports(c.academy) && <p className="mt-1.5 text-[11px] text-ink-3">{PUBLIC_REDUCED_SHORT}</p>}
 
       {c.course && (
         <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
@@ -259,6 +260,9 @@ export function ComparePage() {
                     </select>
                   ) : (
                     <p className="mt-2 text-[12px] font-normal text-ink-3">{c.academy ? noPriceText(c.academy) : '이번 자료에서 찾지 못함'}</p>
+                  )}
+                  {c.academy && c.course && !c.course.voucherCap && isPublicSports(c.academy) && (
+                    <p className="mt-1.5 text-[11px] font-normal text-ink-3">{PUBLIC_REDUCED_SHORT}</p>
                   )}
                 </th>
               ))}

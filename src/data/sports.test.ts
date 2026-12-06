@@ -255,6 +255,29 @@ describe('검토에서 나온 문제 고침', () => {
     expect(manifest.sports).toMatchObject({ priced: 1, courses: 2 });
   });
 
+  it("괄호에 '(1개월)'·'(6개월)'처럼 기간을 적는 시설의 '(3월)'은 석 달 치로 본다", () => {
+    const f = facility({ facil_nm: '상무체육센터' });
+    const g = facility({ facil_nm: '그달강좌센터' });
+    const h = facility({ facil_nm: '한도금액태권도' });
+    const swim = { item_cd: '12', item_nm: '수영' };
+    const s = snap({
+      facilities: [f, g, h],
+      courses: [
+        // 바우처 한도(가장 흔한 금액)를 105,000원으로
+        ...['주2회', '주3회', '주5회'].map((n) => course(h, { course_nm: `태권도 ${n}`, settl_amt: '105000' })),
+        course(f, { ...swim, course_nm: '수영 (1개월)', settl_amt: '20000' }),
+        course(f, { ...swim, course_nm: '수영 (3월)', settl_amt: '60000' }),
+        course(f, { ...swim, course_nm: '수영(6개월)', settl_amt: '120000' }),
+        // 다른 시설의 '(12월)'은 12월 강좌
+        course(g, { ...swim, course_nm: '(12월) 어린이 수영', settl_amt: '40000' }),
+      ],
+    });
+    const byName = new Map(buildSports(s).academies.flatMap((a) => a.courses.map((c) => [c.name, c.excluded] as const)));
+    expect(byName.get('수영 (1개월)')).toBeUndefined();
+    expect(byName.get('수영 (3월)')).toMatch(/여러 달/);
+    expect(byName.get('(12월) 어린이 수영')).toBeUndefined();
+  });
+
   it('바우처 시설의 자료 갱신일은 비워 두고(매주 파일이 바뀌지 않게) 받은 날짜는 manifest 에', () => {
     const f = facility();
     const [a] = voucherAcademies(snap({ facilities: [f], courses: [course(f)] }), null);

@@ -437,6 +437,10 @@ export interface SportsSummary {
   listed: number;
 }
 
+/** 괄호 속 기간 '(6개월)' / 괄호 속 '(3월)' (대부분 시설에서는 그달 강좌라는 뜻) */
+const PAREN_DURATION_RE = /\(\s*\d+\s*개월\s*\)/;
+const PAREN_MONTHS_RE = /\(\s*(?:[2-9]|1[0-2])\s*월\s*\)/;
+
 /**
  * 같은 시설에 같은 종목 강좌 금액의 두 배(또는 두 강좌의 합)인 강좌가 있고 그 금액이 종목 전국 중앙값의 1.8배를 넘으면
  * 여러 달 치를 한 번에 결제한 금액으로 보고 비교에서 뺀다 (예: 16만·19만원 강좌가 있는 곳의 32만·35만원).
@@ -451,7 +455,10 @@ export function markMultiMonthSums(academies: RealAcademy[]): void {
     median.set(s, ps[Math.floor((ps.length - 1) / 2)]);
   }
   for (const a of academies) {
+    // '수영(1개월)'·'수영(6개월)'처럼 괄호에 기간을 적는 곳의 '수영 (3월)'은 3월이 아니라 석 달 치다
+    const parenDurations = a.courses.some((c) => PAREN_DURATION_RE.test(c.name));
     for (const c of a.courses) {
+      if (parenDurations && !c.excluded && PAREN_MONTHS_RE.test(c.name)) c.excluded = '여러 달 치를 묶은 금액';
       if (c.excluded || c.private || !c.subjectId || /선수|입시|전문|엘리트/.test(c.name)) continue;
       const m = median.get(c.subjectId);
       if (!m || c.price < m * 1.8) continue;

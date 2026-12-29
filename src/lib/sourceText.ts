@@ -72,3 +72,18 @@ export const VOUCHER_CAP_NOTE = '바우처 월 지원 한도와 같은 금액이
 export function loadedOf(academy: RealAcademy, data?: Pick<DistrictData, 'sports'> | null): string {
   return academy.loadedAt || (academy.source === 'voucher' ? (data?.sports?.fetchedAt.slice(0, 10) ?? '') : '');
 }
+
+/** 이만큼 신고가 바뀌지 않은 금액은 지금과 다를 수 있다고 알린다 */
+const OLD_DAYS = 730;
+
+/** 교습비 신고가 2년 넘게 바뀌지 않은 학원·교습소인지 (체육시설은 시설별 날짜가 없어 제외) */
+export function isOldRecord(a: Pick<RealAcademy, 'source' | 'loadedAt'>, now: number = Date.now()): boolean {
+  if (a.source || !a.loadedAt) return false;
+  const t = Date.parse(a.loadedAt);
+  return !Number.isNaN(t) && now - t > OLD_DAYS * 24 * 60 * 60 * 1000;
+}
+
+/** '2023-10-18' → '2023년 10월' */
+export function monthLabel(date: string): string {
+  return `${date.slice(0, 4)}년 ${Number(date.slice(5, 7))}월`;
+}

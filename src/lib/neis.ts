@@ -87,15 +87,29 @@ export function parseTuition(text: string | null | undefined): TuitionItem[] {
   // '1:1 고등수학:600000'의 '1:1'(수업 인원)이 금액 구분자로 잘리지 않게 '1대1'로 바꿔 둔다
   text = text.replace(/(?<![\d:])(\d{1,2})\s*:\s*(\d{1,2})(?![\d,])(?=\s*(?:[^\d\s,]|:|\s))/g, '$1대$2');
   const items: TuitionItem[] = [];
-  // 과정명에 쉼표가 거의 없고, 금액은 콜론 뒤 숫자이므로 "이름:숫자" 쌍을 순서대로 찾는다.
-  // 과정명 안의 괄호 속 쉼표는 허용한다: 'HSK(3, 4):170000'
-  const re = /\s*((?:[^:,(]|\([^)]*\))+?)\s*:\s*([\d,]+)\s*(?:원)?\s*(?=,|$)/g;
+  // 금액은 콜론 뒤 숫자이고 바로 쉼표나 끝이 온다. 금액을 기준으로 먼저 자르기 때문에
+  // '독서(읽기}:57000, 독서(쓰기):47000'처럼 괄호를 잘못 닫은 과정이 다음 과정을 삼키지 않는다.
+  // '피아노:1'처럼 자리만 채운 두 자리 이하 금액은 금액으로 보지 않는다.
+  const re = /(.+?)\s*:\s*(\d[\d,]{2,})\s*원?\s*(?=,|$)/gs;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     const price = Number(m[2].replace(/,/g, ''));
-    if (Number.isFinite(price) && price > 0) items.push({ course: m[1].trim(), price });
+    const course = afterLastComma(m[1]);
+    if (course && Number.isFinite(price) && price > 0) items.push({ course, price });
   }
   return items;
+}
+
+/** 괄호 밖 마지막 쉼표 뒤만 과정 이름으로 쓴다. 괄호 속 쉼표는 이름의 일부다: 'HSK(3, 4)' */
+function afterLastComma(text: string): string {
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === '(') depth++;
+    else if (text[i] === ')') depth = Math.max(0, depth - 1);
+    else if (text[i] === ',' && depth === 0) start = i + 1;
+  }
+  return text.slice(start).trim();
 }
 
 function ymd(raw: string | null | undefined): string {

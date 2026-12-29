@@ -89,6 +89,14 @@ describe('searchAcademies', () => {
     expect(hits.map((h) => h.academy.name)).toEqual(['가영어', '나영어', '다영어']);
   });
 
+  it('최근 2년 자료만 보면 오래 바뀌지 않은 곳을 뺀다', () => {
+    const old = { ...data, academies: data.academies.map((x) => (x.name === '가영어' ? { ...x, loadedAt: '2020-01-01' } : { ...x, loadedAt: new Date().toISOString().slice(0, 10) })) };
+    const names = (recentOnly: boolean) => searchAcademies(old, { ...EMPTY_FILTERS, subject: 'english', recentOnly }, rows, 'name').map((h) => h.academy.name);
+    expect(names(false)).toContain('가영어');
+    expect(names(true)).not.toContain('가영어');
+    expect(names(true)).toContain('나영어');
+  });
+
   it('시세 대비 위치를 붙이고 저렴한 순으로 정렬', () => {
     const hits = searchAcademies(data, { ...EMPTY_FILTERS, subject: 'english', age: 'elementary', pricedOnly: true }, rows, 'value');
     expect(hits[0].academy.name).toBe('가영어');

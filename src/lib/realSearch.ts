@@ -5,6 +5,7 @@ import { SUBJECTS } from '../data/categories';
 import { DISTRICTS, findDistrict, MERGED_SIDO_NAMES, SIDO_ALIASES, type District } from '../data/regions';
 import type { DataMode, DistrictData } from '../data/source';
 import type { AgeGroup } from '../types';
+import { isOldRecord } from './sourceText';
 import { courseMatches, isComparableCourse, marketFor, positionOf, representativeCourse, type Course, type MarketRow, type PriceLevel, type RealAcademy } from './realData';
 
 // ───────────── 시세 찾기 ─────────────
@@ -184,11 +185,13 @@ export interface SearchFilters {
   age: AgeGroup | '';
   kind: '' | '학원' | '교습소';
   pricedOnly: boolean;
+  /** 2년 넘게 신고가 바뀌지 않은 곳 빼기 */
+  recentOnly: boolean;
   /** 주소로 구를 정하지 못한 같은 시 학원도 보기 */
   includeUnknown: boolean;
 }
 
-export const EMPTY_FILTERS: SearchFilters = { text: '', subject: '', age: '', kind: '', pricedOnly: false, includeUnknown: true };
+export const EMPTY_FILTERS: SearchFilters = { text: '', subject: '', age: '', kind: '', pricedOnly: false, recentOnly: false, includeUnknown: true };
 
 export type SortKey = 'value' | 'price' | 'price_desc' | 'name';
 
@@ -229,6 +232,7 @@ export function searchAcademies(data: DistrictData, filters: SearchFilters, rows
     if (a.source && !filters.subject && tokens.length === 0) continue;
     // 학원·교습소 구분은 교육청 자료에만 있다
     if (filters.kind && !a.source && a.kind !== filters.kind) continue;
+    if (filters.recentOnly && isOldRecord(a)) continue;
     if (!textMatches(a, tokens)) continue;
     const comparable = a.courses.filter(isComparableCourse);
     const courses = comparable.filter((c) => courseMatches(c, filters.subject || null, age)).sort((x, y) => x.price - y.price);

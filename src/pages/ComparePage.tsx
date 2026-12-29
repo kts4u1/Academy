@@ -8,7 +8,8 @@ import { EmptyState, PageHeader, PriceLevelBadge, Section, SubjectChips } from '
 import { AGE_LABELS, SUBJECT_MAP } from '../data/categories';
 import type { DataMode } from '../data/source';
 import { useDistricts, useMarket } from '../hooks';
-import { dotDate, manwon, unitPrice } from '../lib/format';
+import { hourlyPrice } from '../lib/courseTime';
+import { dotDate, hoursLabel, manwon, unitPrice } from '../lib/format';
 import { courseKey, findCourse, isComparableCourse, positionOf, pricePerSession, shownAges, type Course, type RealAcademy } from '../lib/realData';
 import { marketForCourse, marketScopeName, type MarketMatch } from '../lib/realSearch';
 import { MAX_COMPARE, useApp, type CompareItem } from '../store/AppContext';
@@ -41,6 +42,7 @@ function Cell({ children, best }: { children: ReactNode; best?: boolean }) {
 
 function MobileCard({ c, mode, minPrice, onRemove, onCourse }: { c: Column; mode: DataMode; minPrice: number | null; onRemove: () => void; onCourse: (course: string | null) => void }) {
   const per = c.course ? pricePerSession(c.course) : null;
+  const hourly = c.course ? hourlyPrice(c.course) : null;
   const cheapest = isCheapest(c, minPrice);
   return (
     <article className={`card p-4 ${cheapest ? 'ring-1 ring-cheap' : ''}`}>
@@ -85,7 +87,7 @@ function MobileCard({ c, mode, minPrice, onRemove, onCourse }: { c: Column; mode
             {cheapest && <span className="price-tag ml-1.5 align-middle">최저</span>}
             <span className="mt-1 block text-[12px] font-medium text-ink-3">
               월 {priceName(c.academy?.source)}
-              {per ? ` · 회당 약 ${unitPrice(per)} (주 ${c.course.sessionsPerWeek}회)` : ''}
+              {hourly ? ` · 시간당 약 ${unitPrice(hourly.price)} (월 ${hoursLabel(hourly.hours)})` : per ? ` · 회당 약 ${unitPrice(per)} (주 ${c.course.sessionsPerWeek}회)` : ''}
             </span>
           </p>
           {c.position && c.match ? (
@@ -295,6 +297,17 @@ export function ComparePage() {
                 return <Cell key={c.item.ref.id}>{per ? `${unitPrice(per)} · 주 ${c.course!.sessionsPerWeek}회` : <span className="text-ink-3">횟수 정보 없음</span>}</Cell>;
               })}
             </tr>
+            {columns.some((c) => c.course && hourlyPrice(c.course)) && (
+              <tr>
+                <th scope="row" className="px-3 py-2.5 text-[12px] font-semibold text-ink-3">
+                  시간당 (이름에 적힌 시간)
+                </th>
+                {columns.map((c) => {
+                  const hourly = c.course ? hourlyPrice(c.course) : null;
+                  return <Cell key={c.item.ref.id}>{hourly ? `${unitPrice(hourly.price)} · 월 ${hoursLabel(hourly.hours)}` : <span className="text-ink-3">시간 정보 없음</span>}</Cell>;
+                })}
+              </tr>
+            )}
             <tr>
               <th scope="row" className="px-3 py-2.5 text-[12px] font-semibold text-ink-3">
                 시세 대비

@@ -66,10 +66,12 @@ export function buildOutput(snap: RawSnapshot, sports?: SportsSnapshot | null): 
     if (!office) continue;
     const seen = new Set<string>();
     let kept = 0;
+    let latest = '';
     for (const raw of o.rows) {
       const row = toNeisAcademy(raw);
       if (seen.has(row.id)) continue; // 페이지가 밀려 같은 학원이 두 번 온 경우
       seen.add(row.id);
+      if (row.loadedAt > latest) latest = row.loadedAt;
       if (row.status && row.status !== '개원') {
         skippedClosed++;
         continue;
@@ -77,7 +79,7 @@ export function buildOutput(snap: RawSnapshot, sports?: SportsSnapshot | null): 
       academies.push(toRealAcademy(row, office.sido));
       kept++;
     }
-    officeStats.push({ code: o.code, sido: office.sido, total: o.total, fetched: seen.size, kept });
+    officeStats.push({ code: o.code, sido: office.sido, total: o.total, fetched: seen.size, kept, ...(latest ? { latest } : {}) });
   }
 
   const sportsBuilt = sports ? buildSports(sports) : null;

@@ -30,6 +30,7 @@ function readFilters(params: URLSearchParams): SearchFilters & { sort: SortKey }
     age: (AGE_ORDER as string[]).includes(age) ? (age as AgeGroup) : '',
     kind: kind === '학원' || kind === '교습소' ? kind : '',
     pricedOnly: params.get('priced') === '1',
+    recentOnly: params.get('recent') === '1',
     includeUnknown: params.get('unk') !== '0',
     sort: SORT_OPTIONS.some((o) => o.id === sort) ? (sort as SortKey) : 'price',
   };
@@ -187,6 +188,9 @@ function Filters({
         </div>
       )}
       <Toggle id={`${idPrefix}-priced`} checked={filters.pricedOnly} onChange={(v) => update({ priced: v ? '1' : null })} label="금액 공개된 곳만" desc="교육청 신고 교습비나 스포츠강좌이용권 강좌 금액이 있는 곳" />
+      {!sports && (
+        <Toggle id={`${idPrefix}-recent`} checked={filters.recentOnly} onChange={(v) => update({ recent: v ? '1' : null })} label="최근 2년 자료만" desc="2년 넘게 신고가 바뀌지 않은 곳 빼기" />
+      )}
       {showUnknown && (
         <Toggle id={`${idPrefix}-unk`} checked={filters.includeUnknown} onChange={(v) => update({ unk: v ? null : '0' })} label="구 미상 포함" desc="주소에 구가 없어 어느 구인지 모르는 같은 시의 곳" />
       )}
@@ -223,7 +227,7 @@ export function SearchPage() {
   const memoFilters = useMemo(() => filters, [params.toString()]); // eslint-disable-line react-hooks/exhaustive-deps
   const showUnknown = (district.data?.unknownDistrict.length ?? 0) > 0;
   const sportsSubject = Boolean(filters.subject && SUBJECT_MAP[filters.subject] && !SUBJECT_MAP[filters.subject].inNeis);
-  const activeFilters = Number(Boolean(filters.kind) && !sportsSubject) + Number(filters.pricedOnly) + Number(!filters.includeUnknown && showUnknown);
+  const activeFilters = Number(Boolean(filters.kind) && !sportsSubject) + Number(filters.pricedOnly) + Number(filters.recentOnly && !sportsSubject) + Number(!filters.includeUnknown && showUnknown);
   const searchForm = (id: string, withLabel: boolean) => (
     <form
       role="search"

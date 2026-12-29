@@ -103,6 +103,8 @@ export function DataInfoPage() {
           <li>
             특강·방학 캠프·교재비·재료비·1:1 개인 레슨, 그리고 {manwon(MIN_MONTHLY)} 이하나 {manwon(MAX_MONTHLY)} 넘는 금액은 월 교습비로 보기 어려워 시세에서 빼요.
           </li>
+          <li>‘3개월’, ‘8주 과정’처럼 한 달 치가 아닌 금액도 빼요.</li>
+          <li>과정 이름에 수업 시간이 적혀 있으면(서울·충남·제주에 많아요) 한 달 수업 시간으로 나눈 ‘시간당’ 금액도 보여 줘요. 주 수가 없으면 한 달을 4주로 계산해요.</li>
           <li>같은 시·군·구에 같은 과목·대상으로 교습비를 공개한 곳이 {MIN_MARKET_N}곳 이상일 때 시세를 내요. 모자라면 시·도 전체로 넓혀요.</li>
           <li>과정을 여러 개 신고한 곳이 시세를 좌우하지 않게, 학원마다 해당 과정 금액의 중앙값 하나만 세요.</li>
           <li>‘저렴·평균·비쌈’은 같은 조건 학원들 사이에서의 위치예요 (하위 40% 미만 저렴, 60% 넘으면 비쌈).</li>
@@ -121,13 +123,13 @@ export function DataInfoPage() {
             수영·태권도·복싱 같은 체육시설은 체육시설법 대상이라 교육청 자료에 없어요. 민간 체육시설의 실제 회원가를 모은 공개 자료는 없어서, 바우처 가맹 시설의 등록 금액만
             보여 드려요. 킥복싱·주짓수처럼 법정 분류가 없는 종목은 상호·강좌 이름으로 가려요.
           </li>
-          <li>교육청 자료는 학원이 신고를 바꿀 때 갱신돼서, 학원마다 ‘자료 갱신일’이 달라요.</li>
+          <li>교육청 자료는 학원이 신고를 바꿀 때 갱신돼서, 학원마다 ‘자료 갱신일’이 달라요. 2년 넘게 바뀌지 않은 금액은 카드에 따로 표시하고, 검색 필터의 ‘최근 2년 자료만’으로 뺄 수 있어요.</li>
           <li>교육청 자료에는 시 이름만 있는 경우가 많아(성남시·수원시 등), 주소의 동으로 구를 찾아요. 동이 없으면 ‘구 미상’이에요.</li>
         </ul>
       </Section>
 
       {manifest && manifest.offices.length > 0 && (
-        <Section title="교육청별 받은 건수">
+        <Section title="교육청별 받은 건수" desc="‘최근 변경’은 그 교육청 자료에서 가장 최근에 바뀐 학원의 날짜예요. 다른 곳보다 오래됐으면 교육청이 새 자료를 아직 올리지 않은 거예요.">
           <div className="card overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead>
@@ -135,6 +137,7 @@ export function DataInfoPage() {
                   <th className="px-4 py-2 font-semibold">교육청</th>
                   <th className="num px-4 py-2 text-right font-semibold">전체</th>
                   <th className="num px-4 py-2 text-right font-semibold">운영 중</th>
+                  <th className="num px-4 py-2 text-right font-semibold">최근 변경</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -143,6 +146,7 @@ export function DataInfoPage() {
                     <td className="px-4 py-2">{officeName(o.code)}</td>
                     <td className="num px-4 py-2 text-right">{o.total.toLocaleString()}</td>
                     <td className="num px-4 py-2 text-right">{o.kept.toLocaleString()}</td>
+                    <td className="num px-4 py-2 text-right">{o.latest ? dotDate(o.latest) : '-'}</td>
                   </tr>
                 ))}
               </tbody>

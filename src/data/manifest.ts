@@ -24,7 +24,7 @@ export interface DataManifest {
     /** 휴원·폐원이라 뺀 곳 */
     skippedClosed: number;
   };
-  offices: { code: string; sido: string; total: number; fetched: number; kept: number }[];
+  offices: { code: string; sido: string; total: number; fetched: number; kept: number; /** 가장 최근에 바뀐 학원 자료의 날짜 */ latest?: string }[];
   /** academies·priced 는 교육청 학원·교습소, sports·sportsPriced 는 체육시설 (체육 자료가 있을 때만) */
   districts: { sido: string; sigungu: string; code: string; file: string | null; academies: number; priced: number; sports?: number; sportsPriced?: number }[];
   buckets: { sido: string; name: string; file: string; academies: number; priced: number; sports?: number; sportsPriced?: number }[];

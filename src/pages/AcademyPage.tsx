@@ -9,10 +9,11 @@ import { BackButton, EmptyState, KindBadge, PriceLevelBadge, Section, Sheet, Sub
 import { AGE_LABELS, SUBJECT_MAP } from '../data/categories';
 import type { DataMode, DistrictData } from '../data/source';
 import { useDistrictData, useMarket } from '../hooks';
-import { dotDate, manwon, shortMan, signedPercent, unitPrice } from '../lib/format';
+import { hourlyPrice } from '../lib/courseTime';
+import { dotDate, hoursLabel, manwon, shortMan, signedPercent, unitPrice } from '../lib/format';
 import { academyPrices, courseKey, findCourse, isComparableCourse, positionOf, pricePerSession, shownAges, type Course, type MarketRow, type RealAcademy } from '../lib/realData';
 import { cheaperAlternatives, marketForCourse, marketScopeName } from '../lib/realSearch';
-import { isPublicSports, isSports, loadedOf, priceName, PUBLIC_REDUCED_NOTE, sourceShort, VOUCHER_CAP_NOTE } from '../lib/sourceText';
+import { isOldRecord, isPublicSports, isSports, loadedOf, monthLabel, priceName, PUBLIC_REDUCED_NOTE, sourceShort, VOUCHER_CAP_NOTE } from '../lib/sourceText';
 import { useApp } from '../store/AppContext';
 
 /** 익명 처리된 번호(02-0000-0000 등)는 전화 걸기를 숨긴다 */
@@ -29,6 +30,7 @@ function CourseRow({ course, selected, onSelect, rows, academy }: { course: Cour
   const market = comparable && !course.voucherCap ? marketForCourse(rows, academy, course) : null;
   const pos = market ? positionOf(course.price, market.row) : null;
   const perSession = pricePerSession(course);
+  const hourly = hourlyPrice(course);
   return (
     <li>
       <label className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 ${selected ? 'border-accent bg-accent-soft/40' : 'border-line'} ${comparable ? '' : 'opacity-75'}`}>
@@ -49,6 +51,7 @@ function CourseRow({ course, selected, onSelect, rows, academy }: { course: Cour
               </span>
             ))}
             {course.sessionsPerWeek && <span>주 {course.sessionsPerWeek}회</span>}
+            {hourly && <span>월 {hoursLabel(hourly.hours)}</span>}
             {course.private && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-semibold text-ink-2">1:1 · 비교 제외</span>}
             {course.excluded && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-semibold text-ink-2">비교 제외 · {course.excluded}</span>}
             {course.voucherCap && !course.excluded && <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-semibold text-ink-2">바우처 한도 금액 · 시세 제외</span>}
@@ -57,7 +60,11 @@ function CourseRow({ course, selected, onSelect, rows, academy }: { course: Cour
         </span>
         <span className="flex shrink-0 flex-col items-end gap-1 text-right">
           <span className="num text-[16px] font-bold">{manwon(course.price)}</span>
-          {perSession && <span className="num text-[11px] text-ink-3">회당 약 {unitPrice(perSession)}</span>}
+          {hourly ? (
+            <span className="num text-[11px] text-ink-3">시간당 약 {unitPrice(hourly.price)}</span>
+          ) : (
+            perSession && <span className="num text-[11px] text-ink-3">회당 약 {unitPrice(perSession)}</span>
+          )}
           {pos && <PriceLevelBadge level={pos.level} diff={pos.diffFromMedian} />}
         </span>
       </label>
@@ -245,6 +252,7 @@ function AcademyView({ data, academy, courseParam }: { data: DistrictData; acade
             <span className="block truncate text-[12px] text-ink-3">{comparable.name}</span>
             <span className="num text-[20px] font-bold">{manwon(comparable.price)}</span>
             {reduced && <span className="block text-[11px] text-ink-3">감면 요금일 수 있어요</span>}
+            {isOldRecord(academy) && <span className="block text-[11px] text-ink-3">{monthLabel(academy.loadedAt)} 이후 바뀌지 않은 금액</span>}
           </span>
           {market.loading ? (
             <span className="text-[12px] text-ink-3">시세 확인 중…</span>
@@ -311,6 +319,9 @@ function AcademyView({ data, academy, courseParam }: { data: DistrictData; acade
           <dt className="w-16 shrink-0 text-ink-3">자료 갱신</dt>
           <dd>
             {loadedOf(academy, data) ? dotDate(loadedOf(academy, data)) : '-'} ({sourceShort(academy.source)})
+            {isOldRecord(academy) && academy.courses.length > 0 && (
+              <span className="block text-[12px] text-ink-3">2년 넘게 신고가 바뀌지 않았어요. 지금 받는 금액은 전화로 확인해 보세요.</span>
+            )}
           </dd>
         </div>
       </dl>

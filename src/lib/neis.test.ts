@@ -44,6 +44,24 @@ describe('parseTuition', () => {
     ]);
   });
 
+  it('괄호를 잘못 닫은 과정이 다음 과정을 삼키지 않는다', () => {
+    expect(parseTuition('초등통합독서(읽기}:57000, 초등통합독서(쓰기):47000')).toEqual([
+      { course: '초등통합독서(읽기}', price: 57000 },
+      { course: '초등통합독서(쓰기)', price: 47000 },
+    ]);
+    expect(parseTuition('중등국어(4주)(주1회,회720분_:130000, 초등국어(주1회,회150분):120,000원')).toEqual([
+      { course: '중등국어(4주)(주1회,회720분_', price: 130000 },
+      { course: '초등국어(주1회,회150분)', price: 120000 },
+    ]);
+  });
+
+  it("금액이 없거나 '1'로 채운 과정은 건너뛴다", () => {
+    expect(parseTuition('피아노:1, 국어, 영어:200000, 수학:0, 과학:150000')).toEqual([
+      { course: '영어', price: 200000 },
+      { course: '과학', price: 150000 },
+    ]);
+  });
+
   it('빈 값', () => {
     expect(parseTuition(' ')).toEqual([]);
     expect(parseTuition(null)).toEqual([]);

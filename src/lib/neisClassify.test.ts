@@ -112,6 +112,7 @@ describe('검증에서 찾은 오분류 (실제 교육청 과정 이름)', () =>
 
   it("'N일반'도 주당 횟수", () => {
     expect(detectSessionsPerWeek('초등수학(5일반)')).toBe(5);
+    expect(detectSessionsPerWeek('초등수학A(70분*2일*4주)')).toBe(2);
     expect(detectSessionsPerWeek('고등수학(3일)')).toBe(3);
     expect(detectSessionsPerWeek('고등부(내신+수능 주1회 모의고사)')).toBeUndefined();
   });
@@ -139,4 +140,30 @@ describe('비교 제외 항목', () => {
     expect(classifyCourse('고등클리닉수학', 80000, ctx('수학교습소')).excluded).toBeTruthy();
     expect(classifyCourse('중등 보충반', 60000, ctx('영어교습소')).excluded).toBeTruthy();
   });
+});
+
+describe('한 달 치가 아닌 과정', () => {
+  it('여러 달·몇 주짜리 금액은 뺀다', () => {
+    for (const name of ['드럼기본3개월', '초등영어(4개월)', '수학(8주완성)', '3D디자인(일300분*주1회*8주)', 'TOEFL IBT 과정(8주과정)', '한국어 입문(일240분*주4회*2주)', '코딩 9주'])
+      expect(classifyCourse(name, 200000, ctx('수학교습소')).excluded, name).toContain('한 달 치가 아닌');
+  });
+
+  it("'4주·4.2주·5주'와 학년·횟수 숫자는 한 달 과정이다", () => {
+    for (const name of ['초등수학A(4주)(주2회,회210분)', '영어(일60분*주5회*4.2주)', '미술(5주)(주1회, 회당60분)', '초등2주3회', '수학 기초1주니어', '1개월', '중3 주2회', '초2주산(주5회)'])
+      expect(classifyCourse(name, 200000, ctx('수학교습소')).excluded, name).toBeUndefined();
+  });
+});
+
+describe('어학원', () => {
+  it('실용외국어 분류는 다른 언어라는 단서가 없으면 영어', () => {
+    const cat = '실용외국어(유아/초·중·고)';
+    expect(classifyCourse('초등정규(초급)', 200000, ctx('폴리어학원', cat)).subjectId).toBe('english');
+    expect(classifyCourse('초급', 200000, ctx('차이홍중국어학원', cat)).subjectId).toBe('lang2');
+    expect(classifyCourse('유아프랑스어', 200000, ctx('리아어학원', cat)).subjectId).toBe('lang2');
+  });
+});
+
+it('문서 프로그램 한글은 국어가 아니다', () => {
+  expect(classifyCourse('ITQ한글/ITQ파워포인트 자격증', 150000, ctx('컴퓨터교습소')).subjectId).toBe('coding');
+  expect(classifyCourse('한글 받아쓰기', 150000, ctx('국어교습소')).subjectId).toBe('korean');
 });

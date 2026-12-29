@@ -31,11 +31,13 @@ export interface ClassifiedCourse {
 // '수학논술'은 수학, '영어독해'는 영어처럼 주요 교과 이름이 논술·독해보다 우선한다.
 // 다만 '역사논술·세계사논술'은 독서논술 학원의 주제 논술 상품이라 논술로 본다.
 const SUBJECT_RULES: { id: string; re: RegExp }[] = [
+  // 'ITQ한글'·'한글/엑셀'의 한글은 국어가 아니라 문서 프로그램이다
+  { id: 'coding', re: /ITQ|엑셀|파워포인트|컴활/i },
   { id: 'essay', re: /(역사|한국사|학국사|세계사|사회)\S{0,3}논술|논술\S{0,3}(역사|한국사|세계사)|역사하기/ },
   { id: 'math', re: /수학|매쓰|math|연산|사고력|팩토|소마|CMS|해법수학|와이즈만|주산|암산/i },
   // '원어민중국어'가 영어가 되지 않도록 제2외국어를 영어보다 먼저 본다
   { id: 'lang2', re: /중국어|일본어|HSK|JLPT|JPT|스페인어|독일어|프랑스어|러시아어|베트남어|아랍어/i },
-  { id: 'english', re: /영어|english|잉글|토익|토플|텝스|toeic|toefl|teps|파닉스|phonics|그래머|grammar|원어민/i },
+  { id: 'english', re: /영어|엉어|english|잉글|토익|토플|텝스|아이엘츠|toeic|toefl|teps|ielts|파닉스|phonics|그래머|grammar|원어민/i },
   { id: 'science', re: /과학|물리|화학|생명과학|생물|지구과학|사이언스|science|과탐/i },
   { id: 'social', re: /사회|역사|한국사|세계사|지리|윤리|사탐|정치|경제/ },
   // '외국어'·'중국어'의 '국어'는 제외
@@ -57,7 +59,9 @@ const SUBJECT_RULES: { id: string; re: RegExp }[] = [
 
 // 교육청 교습과정 분류(LE_CRSE_NM) → 과목. 과정 이름과 학원 이름으로도 못 찾았을 때만 쓴다.
 const CATEGORY_RULES: { id: string; re: RegExp }[] = [
-  { id: 'lang2', re: /^실용외국어/ },
+  // 실용외국어(유아/초·중·고)의 'OO어학원'은 거의 다 영어다 (2026-12 자료에서 과정 이름으로 언어를 알 수 있는
+  // 113곳 가운데 영어만 107곳, 다른 언어만 2곳). 중국어·일본어는 학원·과정 이름에서 먼저 가려진다
+  { id: 'english', re: /^실용외국어/ },
   { id: 'coding', re: /컴퓨터|정보|소프트웨어|로봇/ },
   { id: 'art', re: /^미술$|디자인/ },
   { id: 'ballet', re: /무용/ },
@@ -105,6 +109,15 @@ const EXCLUDE_RE = new RegExp(
 /** 특강·체험·재료비처럼 월 교습비가 아닌 과정 이름인지 (체육 강좌에도 같은 규칙을 쓴다) */
 export function isNonMonthlyCourseName(course: string): boolean {
   return EXCLUDE_RE.test(course);
+}
+
+/** '드럼 3개월', '수학(8주완성)', '영어(120분*1일*12주)'처럼 한 달 치가 아닌 과정인지 ('4주·4.2주·5주'는 한 달) */
+export function isNotOneMonth(course: string): boolean {
+  if (/(?<!\d)(?:[2-9]|1[0-2])\s*개월/.test(course)) return true;
+  // '초등2주3회'(초등2, 주3회)·'기초1주니어'를 기간으로 읽지 않도록 뒤에 오는 글자를 가린다
+  for (const m of course.matchAll(/(?<![\d.~])(\d{1,2}(?:\.\d+)?)\s*주\s*(?=$|[)\]*+,/-]|완성|과정|코스|프로그램)/g)) if (Number(m[1]) > 5.5) return true;
+  // 1~3주는 학년·단계 숫자와 헷갈리기 쉬워 '*2주', '(2주)'처럼 분명할 때만
+  return /[*(]\s*[1-3](?:\.\d+)?\s*주\s*[)\]]/.test(course);
 }
 
 /** 이 값 이하면 월 교습비가 아니라 회당·일일 금액일 가능성이 높다 */
@@ -183,6 +196,9 @@ export function detectAges(text: string): AgeGroup[] {
 export function detectSessionsPerWeek(text: string): number | undefined {
   const weekly = text.match(/주\s*([1-7])\s*(?:회|일)(?!\s*(모의고사|테스트|시험))/);
   if (weekly) return Number(weekly[1]);
+  // '초등수학A(70분*2일*4주)'
+  const product = text.match(/분\s*\*\s*([1-7])\s*(?:일|회)\s*\*\s*[\d.]+\s*(?:주|회)/);
+  if (product) return Number(product[1]);
   // '초등수학(5일반)', '고등수학(3일)'
   const days = text.match(/(?<![월\d])([2-7])\s*일\s*(?:반|\))/);
   return days ? Number(days[1]) : undefined;
@@ -204,6 +220,7 @@ export function classifyCourse(course: string, price: number, ctx: CourseContext
   const ages = detectAges(course);
   const result: ClassifiedCourse = { course, price, subjectId, ages, sessionsPerWeek: detectSessionsPerWeek(course) };
   if (EXCLUDE_RE.test(course)) result.excluded = '특강·재료비 등 월 교습비가 아닌 항목';
+  else if (isNotOneMonth(course)) result.excluded = '한 달 치가 아닌 금액 (여러 달·몇 주 과정)';
   else if (price <= MIN_MONTHLY) result.excluded = '금액이 너무 작음 (회당·일일 요금으로 보임)';
   else if (price > MAX_MONTHLY) result.excluded = '금액이 너무 큼';
   return result;
